@@ -1,0 +1,81 @@
+x-api-environment: &api-environment
+  APP_NAME: LinkForge CI
+  ENVIRONMENT: testing
+  DEBUG: "false"
+  DATABASE_URL: postgresql+asyncpg://ci_user:ci_password@postgres:5432/linkforge_ci
+  REDIS_URL: redis://redis:6379/0
+  SECRET_KEY: ci-testing-only-not-for-production
+  BASE_URL: http://api:8000
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ci_user
+      POSTGRES_PASSWORD: ci_password
+      POSTGRES_DB: linkforge_ci
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ci_user -d linkforge_ci"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ci_network
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - ci_network
+
+  migrate:
+    image: linkforge-api:${IMAGE_TAG:?IMAGE_TAG is required}
+    command: alembic upgrade head
+    environment: *api-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ci_network
+    restart: "no"
+
+  api:
+    image: linkforge-api:${IMAGE_TAG:?IMAGE_TAG is required}
+    environment: *api-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+    networks:
+      - ci_network
+
+  frontend:
+    image: linkforge-frontend:${IMAGE_TAG:?IMAGE_TAG is required}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/nginx-health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ci_network
+
+networks:
+  ci_network:
+    driver: bridge

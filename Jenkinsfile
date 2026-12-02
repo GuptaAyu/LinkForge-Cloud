@@ -20,6 +20,8 @@ pipeline {
                 deleteDir()
 
                 sh '''
+                    set -e
+
                     git clone --branch main "$SOURCE_REPO" .
                     git log -1 --oneline
                 '''
@@ -29,6 +31,8 @@ pipeline {
         stage('Backend Tests') {
             steps {
                 sh '''
+                    set -e
+
                     git archive HEAD | docker run --rm -i \
                         -w /app \
                         -e DATABASE_URL=sqlite+aiosqlite:///:memory: \
@@ -50,6 +54,8 @@ pipeline {
         stage('Backend Security Audit') {
             steps {
                 sh '''
+                    set -e
+
                     git archive HEAD | docker run --rm -i \
                         -w /app \
                         python:3.12-slim \
@@ -67,6 +73,8 @@ pipeline {
         stage('Frontend Security Audit') {
             steps {
                 sh '''
+                    set -e
+
                     git archive HEAD frontend | docker run --rm -i \
                         -w /app \
                         node:22-alpine \
@@ -84,6 +92,8 @@ pipeline {
         stage('Frontend Production Build') {
             steps {
                 sh '''
+                    set -e
+
                     git archive HEAD frontend | docker run --rm -i \
                         -w /app \
                         -e VITE_API_BASE_URL=/api-proxy \
@@ -129,25 +139,97 @@ pipeline {
             }
         }
 
-        stage('Verify Docker Images') {
+        stage('Container Integration Tests') {
+            steps {
+                sh '''
+                    set -e
+
+                    export IMAGE_TAG=$(git rev-parse --short=12 HEAD)
+
+                    CI_PROJECT="linkforge-ci-${BUILD_NUMBER}"
+
+                    compose_ci() {
+                        docker compose \
+                            -f docker-compose.ci.yml \
+                            -p "$CI_PROJECT" "$@"
+                    }
+
+                    cleanup() {
+                        RESULT=$?
+                        trap - EXIT
+
+                        if [ "$RESULT" -ne 0 ]; then
+                            echo "Integration tests failed. Collecting logs..."
+
+                            compose_ci ps -a || true
+                            compose_ci logs --no-color || true
+                        fi
+
+                        echo "Cleaning up CI environment..."
+
+                        if ! compose_ci down -v --remove-orphans; then
+                            if [ "$RESULT" -eq 0 ]; then
+                                RESULT=1
+                            fi
+                        fi
+
+                        exit "$RESULT"
+                    }
+
+                    trap cleanup EXIT
+
+                    echo "Validating CI configuration..."
+                    compose_ci config --quiet
+
+                    echo "Starting isolated CI environment..."
+                    compose_ci up -d --wait --wait-timeout 120
+
+                    echo "Checking container status..."
+                    compose_ci ps -a
+
+                    echo "Running integration tests..."
+                    compose_ci exec -T api python - \
+                        < integration_tests/smoke_test.py
+
+                    echo "Integration tests completed successfully!"
+                '''
+            }
+        }
+
+        stage('Verify and Promote Docker Images') {
             steps {
                 sh '''
                     set -e
 
                     COMMIT_ID=$(git rev-parse --short=12 HEAD)
 
+                    echo "Verifying backend Docker image..."
+
                     docker image inspect linkforge-api:$COMMIT_ID \
                         --format='Backend Image ID: {{.Id}}'
+
+                    echo "Verifying frontend Docker image..."
 
                     docker image inspect linkforge-frontend:$COMMIT_ID \
                         --format='Frontend Image ID: {{.Id}}'
 
-                    docker tag linkforge-api:$COMMIT_ID linkforge-api:ci-latest
+                    echo "Promoting successfully tested Docker images..."
 
-                    docker tag linkforge-frontend:$COMMIT_ID linkforge-frontend:ci-latest
+                    docker tag \
+                        linkforge-api:$COMMIT_ID \
+                        linkforge-api:ci-latest
 
+                    docker tag \
+                        linkforge-frontend:$COMMIT_ID \
+                        linkforge-frontend:ci-latest
+
+                    echo "Backend Docker images:"
                     docker images linkforge-api
+
+                    echo "Frontend Docker images:"
                     docker images linkforge-frontend
+
+                    echo "Docker images promoted successfully!"
                 '''
             }
         }
