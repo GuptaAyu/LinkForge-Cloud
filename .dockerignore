@@ -56,3 +56,6 @@ requirements-dev.backup.txt
 
 # Frontend is built separately
 frontend/
+
+# Kubernetes manifests and local secrets
+k8s/

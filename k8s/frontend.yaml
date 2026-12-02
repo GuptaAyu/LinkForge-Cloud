@@ -1,0 +1,100 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: linkforge
+  labels:
+    app: linkforge
+    component: frontend
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: linkforge
+    component: frontend
+
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linkforge-frontend
+  namespace: linkforge
+
+  labels:
+    app: linkforge
+    component: frontend
+
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  minReadySeconds: 10
+  progressDeadlineSeconds: 300
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  selector:
+    matchLabels:
+      app: linkforge
+      component: frontend
+
+  template:
+    metadata:
+      labels:
+        app: linkforge
+        component: frontend
+
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+
+      containers:
+        - name: frontend
+          image: linkforge-frontend:8f3f332ed119
+          imagePullPolicy: Never
+
+          ports:
+            - name: http
+              containerPort: 80
+
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+
+          startupProbe:
+            httpGet:
+              path: /nginx-health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+
+          readinessProbe:
+            httpGet:
+              path: /nginx-health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          livenessProbe:
+            httpGet:
+              path: /nginx-health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3

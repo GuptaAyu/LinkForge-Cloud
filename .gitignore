@@ -40,3 +40,7 @@ Desktop.ini
 # Private keys
 *.pem
 *.key
+
+# Kubernetes sensitive configuration
+k8s/secret.yaml
+k8s/secret.local.yaml
