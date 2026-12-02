@@ -11,6 +11,7 @@ pipeline {
     environment {
         SOURCE_REPO = '/var/jenkins_home/local-repos/linkforge-ci.bundle'
         DOCKER_BUILDKIT = '1'
+        TRIVY_IMAGE = 'aquasec/trivy:0.77.0'
     }
 
     stages {
@@ -117,7 +118,9 @@ pipeline {
 
                     COMMIT_ID=$(git rev-parse --short=12 HEAD)
 
-                    docker build \
+                    echo "Building backend image: $COMMIT_ID"
+
+                    docker build --pull \
                         -t linkforge-api:$COMMIT_ID \
                         .
                 '''
@@ -131,10 +134,84 @@ pipeline {
 
                     COMMIT_ID=$(git rev-parse --short=12 HEAD)
 
-                    docker build \
+                    echo "Building frontend image: $COMMIT_ID"
+
+                    docker build --pull \
                         --build-arg VITE_API_BASE_URL=/api-proxy \
                         -t linkforge-frontend:$COMMIT_ID \
                         ./frontend
+                '''
+            }
+        }
+
+        stage('Trivy Image Security Scan') {
+            steps {
+                sh '''
+                    set -e
+
+                    COMMIT_ID=$(git rev-parse --short=12 HEAD)
+
+                    docker volume create trivy_cache
+
+                    scan_image() {
+                        docker run --rm \
+                            -v /var/run/docker.sock:/var/run/docker.sock \
+                            -v trivy_cache:/root/.cache/trivy \
+                            "$TRIVY_IMAGE" image \
+                            --image-src docker \
+                            --scanners vuln \
+                            --no-progress \
+                            --timeout 10m \
+                            "$@"
+                    }
+
+                    FAILED=0
+
+                    for IMAGE in \
+                        "linkforge-api:$COMMIT_ID" \
+                        "linkforge-frontend:$COMMIT_ID"
+                    do
+                        echo "========================================"
+                        echo "Scanning image: $IMAGE"
+                        echo "========================================"
+
+                        echo "Generating vulnerability report..."
+
+                        scan_image \
+                            --severity HIGH,CRITICAL \
+                            --exit-code 0 \
+                            "$IMAGE"
+
+                        echo "Checking for critical vulnerabilities..."
+
+                        if ! scan_image \
+                            --severity CRITICAL \
+                            --exit-code 1 \
+                            "$IMAGE"
+                        then
+                            echo "Critical security gate failed."
+                            FAILED=1
+                        fi
+
+                        echo "Checking for fixable vulnerabilities..."
+
+                        if ! scan_image \
+                            --severity HIGH,CRITICAL \
+                            --ignore-unfixed \
+                            --exit-code 1 \
+                            "$IMAGE"
+                        then
+                            echo "Fixable vulnerability gate failed."
+                            FAILED=1
+                        fi
+                    done
+
+                    if [ "$FAILED" -ne 0 ]; then
+                        echo "Docker image security checks failed."
+                        exit 1
+                    fi
+
+                    echo "Both Docker images passed the security gates."
                 '''
             }
         }
@@ -144,7 +221,8 @@ pipeline {
                 sh '''
                     set -e
 
-                    export IMAGE_TAG=$(git rev-parse --short=12 HEAD)
+                    IMAGE_TAG=$(git rev-parse --short=12 HEAD)
+                    export IMAGE_TAG
 
                     CI_PROJECT="linkforge-ci-${BUILD_NUMBER}"
 

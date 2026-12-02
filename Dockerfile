@@ -1,39 +1,46 @@
-# ── Build stage ───────────────────────────────────────────────────────────────
+# Stage 1: Build Python dependencies
 FROM python:3.12-slim AS builder
 
 WORKDIR /app
 
-# Install build tools needed for some packages (psycopg2, cryptography, etc.)
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Update OS packages and install build dependencies
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends \
     build-essential \
-    libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
+    libpq-dev && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --upgrade pip && \
+
+RUN pip install --upgrade --no-cache-dir pip && \
     pip install --prefix=/install --no-cache-dir -r requirements.txt
 
 
-# ── Runtime stage ─────────────────────────────────────────────────────────────
+# Stage 2: Runtime environment
 FROM python:3.12-slim AS runtime
 
 WORKDIR /app
 
-# Runtime system deps only
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 \
-    && rm -rf /var/lib/apt/lists/*
+# Apply security updates and install runtime dependencies
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends \
+    libpq5 && \
+    rm -rf /var/lib/apt/lists/*
 
-# Non-root user for security
-RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+# Create a non-root user for security
+RUN addgroup --system appgroup && \
+    adduser --system --ingroup appgroup appuser
 
 COPY --from=builder /install /usr/local
+
 COPY . .
 
 RUN chown -R appuser:appgroup /app
+
 USER appuser
 
 EXPOSE 8000
 
-# Graceful shutdown via SIGTERM; preload the app to catch startup errors early
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
