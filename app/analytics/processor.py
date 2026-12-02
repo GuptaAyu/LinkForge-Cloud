@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 from app.cache.analytics_cache import AnalyticsCache
@@ -21,9 +21,7 @@ class AnalyticsProcessor:
     Background worker that drains the Redis analytics queue and persists
     click events to PostgreSQL in batches.
 
-    Runs as an asyncio Task for the lifetime of the application process.
-    Batching amortises DB round-trips; the short flush interval keeps
-    analytics data fresh without hammering Postgres.
+    Supports idempotent event insertion to prevent duplicate click counts.
     """
 
     def __init__(self, analytics_cache: AnalyticsCache) -> None:
@@ -33,19 +31,26 @@ class AnalyticsProcessor:
 
     def start(self) -> None:
         self._running = True
-        self._task = asyncio.create_task(self._run(), name="analytics-processor")
+        self._task = asyncio.create_task(
+            self._run(),
+            name="analytics-processor"
+        )
         logger.info("analytics_processor_started")
 
     async def stop(self) -> None:
         self._running = False
+
         if self._task:
             self._task.cancel()
+
             try:
                 await self._task
             except asyncio.CancelledError:
                 pass
+
         # Final flush on shutdown
         await self._flush()
+
         logger.info("analytics_processor_stopped")
 
     async def _run(self) -> None:
@@ -53,15 +58,25 @@ class AnalyticsProcessor:
             try:
                 await self._flush()
             except Exception as exc:
-                logger.error("analytics_flush_error", error=str(exc))
-            await asyncio.sleep(settings.ANALYTICS_FLUSH_INTERVAL)
+                logger.error(
+                    "analytics_flush_error",
+                    error=str(exc)
+                )
+
+            await asyncio.sleep(
+                settings.ANALYTICS_FLUSH_INTERVAL
+            )
 
     async def _flush(self) -> None:
         queue_len = await self._cache.queue_length()
+
         if queue_len == 0:
             return
 
-        events = await self._cache.pop_events(settings.ANALYTICS_BATCH_SIZE)
+        events = await self._cache.pop_events(
+            settings.ANALYTICS_BATCH_SIZE
+        )
+
         if not events:
             return
 
@@ -72,13 +87,20 @@ class AnalyticsProcessor:
             url_repo = URLRepository(session)
 
             db_events: list[dict[str, Any]] = []
-            url_ids: set[uuid.UUID] = set()
 
             for raw in events:
                 try:
                     url_id = uuid.UUID(raw["short_url_id"])
+
+                    event_id = (
+                        uuid.UUID(raw["event_id"])
+                        if raw.get("event_id")
+                        else uuid.uuid4()
+                    )
+
                     db_events.append(
                         {
+                            "id": event_id,
                             "short_url_id": url_id,
                             "visitor_hash": raw.get("visitor_hash"),
                             "country": raw.get("country"),
@@ -88,21 +110,41 @@ class AnalyticsProcessor:
                             "browser": raw.get("browser"),
                             "os": raw.get("os"),
                             "device": raw.get("device"),
-                            "created_at": datetime.fromisoformat(raw["timestamp"]),
+                            "created_at": datetime.fromisoformat(
+                                raw["timestamp"]
+                            ),
                         }
                     )
-                    url_ids.add(url_id)
+
                 except Exception as exc:
-                    logger.error("analytics_event_parse_error", error=str(exc), raw=raw)
+                    logger.error(
+                        "analytics_event_parse_error",
+                        error=str(exc)
+                    )
 
-            if db_events:
-                await click_repo.bulk_insert(db_events)
-
-            # One UPDATE per URL, not one per click — avoids N+1 under load.
-            click_counts: Counter[uuid.UUID] = Counter(
-                e["short_url_id"] for e in db_events
+            # Insert only events that have not been processed before.
+            inserted_url_ids = await click_repo.bulk_insert(
+                db_events
             )
-            for url_id, count in click_counts.items():
-                await url_repo.increment_click_count(url_id, by=count)
 
+            # Count only successfully inserted events.
+            click_counts = Counter(inserted_url_ids)
+
+            # Update URLs in a consistent order to reduce deadlock risk.
+            for url_id, count in sorted(click_counts.items()):
+                await url_repo.increment_click_count(
+                    url_id,
+                    by=count
+                )
+
+            # Commit event insertion and click counts together.
             await session.commit()
+
+            logger.info(
+                "analytics_flush_completed",
+                received=len(events),
+                valid=len(db_events),
+                inserted=len(inserted_url_ids),
+                duplicates=len(db_events) - len(inserted_url_ids),
+                invalid=len(events) - len(db_events),
+            )
