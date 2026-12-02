@@ -10,6 +10,7 @@ pipeline {
 
     environment {
         SOURCE_REPO = '/var/jenkins_home/local-repos/linkforge-ci.bundle'
+        DOCKER_BUILDKIT = '1'
     }
 
     stages {
