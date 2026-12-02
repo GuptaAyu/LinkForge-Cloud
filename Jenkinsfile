@@ -98,8 +98,59 @@ pipeline {
                 '''
             }
         }
+
+        stage('Build Backend Docker Image') {
+            steps {
+                sh '''
+                    set -e
+
+                    COMMIT_ID=$(git rev-parse --short=12 HEAD)
+
+                    docker build \
+                        -t linkforge-api:$COMMIT_ID \
+                        .
+                '''
+            }
+        }
+
+        stage('Build Frontend Docker Image') {
+            steps {
+                sh '''
+                    set -e
+
+                    COMMIT_ID=$(git rev-parse --short=12 HEAD)
+
+                    docker build \
+                        --build-arg VITE_API_BASE_URL=/api-proxy \
+                        -t linkforge-frontend:$COMMIT_ID \
+                        ./frontend
+                '''
+            }
+        }
+
+        stage('Verify Docker Images') {
+            steps {
+                sh '''
+                    set -e
+
+                    COMMIT_ID=$(git rev-parse --short=12 HEAD)
+
+                    docker image inspect linkforge-api:$COMMIT_ID \
+                        --format='Backend Image ID: {{.Id}}'
+
+                    docker image inspect linkforge-frontend:$COMMIT_ID \
+                        --format='Frontend Image ID: {{.Id}}'
+
+                    docker tag linkforge-api:$COMMIT_ID linkforge-api:ci-latest
+
+                    docker tag linkforge-frontend:$COMMIT_ID linkforge-frontend:ci-latest
+
+                    docker images linkforge-api
+                    docker images linkforge-frontend
+                '''
+            }
+        }
     }
-     
 
     post {
         success {
