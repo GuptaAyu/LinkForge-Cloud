@@ -64,7 +64,7 @@ class RedirectService:
 
             # Warm the cache on the way out
             background_tasks.add_task(
-                self._url_cache.set,
+                self._warm_cache,
                 code,
                 {
                     "id": str(db_url.id),
@@ -78,7 +78,7 @@ class RedirectService:
             logger.info("url_cache_warmed", code=code)
 
         # Track click frequency for hot-URL detection
-        background_tasks.add_task(self._url_cache.track_click, code)
+        background_tasks.add_task(self._track_click, code)
 
         # Queue analytics event — never blocks the redirect response
         background_tasks.add_task(
@@ -90,6 +90,26 @@ class RedirectService:
         )
 
         return original_url
+
+    async def _warm_cache(self, code: str, data: dict) -> None:
+        try:
+            await self._url_cache.set(code, data)
+        except Exception as exc:
+            logger.warning(
+                "url_cache_warm_failed",
+                code=code,
+                error_type=type(exc).__name__,
+            )
+
+    async def _track_click(self, code: str) -> None:
+        try:
+            await self._url_cache.track_click(code)
+        except Exception as exc:
+            logger.warning(
+                "hot_url_tracking_failed",
+                code=code,
+                error_type=type(exc).__name__,
+            )
 
     async def _enqueue_click(
         self,

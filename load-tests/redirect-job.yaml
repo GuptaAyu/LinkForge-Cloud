@@ -1,0 +1,64 @@
+apiVersion: batch/v1
+kind: Job
+
+metadata:
+  name: linkforge-k6-redirect-test
+  namespace: linkforge
+
+  labels:
+    app: linkforge
+    component: redirect-load-testing
+
+spec:
+  completions: 1
+  parallelism: 1
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+
+  template:
+    metadata:
+      labels:
+        app: linkforge
+        component: redirect-load-testing
+
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+
+      containers:
+        - name: k6
+          image: grafana/k6:1.0.0
+          imagePullPolicy: IfNotPresent
+
+          args:
+            - run
+            - /scripts/redirect-load-test.js
+
+          env:
+            - name: BASE_URL
+              value: "http://api:8000"
+
+            - name: RUN_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: linkforge-redirect-test-config
+                  key: RUN_ID
+
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "256Mi"
+
+            limits:
+              cpu: "2000m"
+              memory: "1Gi"
+
+          volumeMounts:
+            - name: redirect-test-script
+              mountPath: /scripts
+              readOnly: true
+
+      volumes:
+        - name: redirect-test-script
+          configMap:
+            name: linkforge-redirect-test-script

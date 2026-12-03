@@ -8,6 +8,8 @@ from collections import Counter
 from datetime import datetime
 from typing import Any
 
+from redis.exceptions import ResponseError
+
 from app.cache.analytics_cache import AnalyticsCache
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -105,9 +107,13 @@ class AnalyticsProcessor:
 
     async def _run(self) -> None:
 
+        group_initialized = False
+
         while self._running:
             try:
-                await self._cache.ensure_consumer_group()
+                if not group_initialized:
+                    await self._cache.ensure_consumer_group()
+                    group_initialized = True
 
                 if not self._running:
                     break
@@ -115,6 +121,10 @@ class AnalyticsProcessor:
                 await self._flush()
 
             except Exception as exc:
+                if isinstance(exc, ResponseError) and "NOGROUP" in str(exc):
+                    group_initialized = False
+                    self._claim_cursor = "0-0"
+
                 logger.error(
                     "analytics_processing_error",
                     consumer=self._consumer_name,

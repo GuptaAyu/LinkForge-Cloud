@@ -1,0 +1,58 @@
+apiVersion: batch/v1
+kind: Job
+
+metadata:
+  name: linkforge-k6-hpa-test
+  namespace: linkforge
+
+  labels:
+    app: linkforge
+    component: load-testing
+
+spec:
+  completions: 1
+  parallelism: 1
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+
+  template:
+    metadata:
+      labels:
+        app: linkforge
+        component: load-testing
+
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+
+      containers:
+        - name: k6
+          image: grafana/k6:1.0.0
+          imagePullPolicy: IfNotPresent
+
+          args:
+            - run
+            - /scripts/hpa-load-test.js
+
+          env:
+            - name: BASE_URL
+              value: "http://api:8000"
+
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "256Mi"
+
+            limits:
+              cpu: "2000m"
+              memory: "1Gi"
+
+          volumeMounts:
+            - name: load-test-script
+              mountPath: /scripts
+              readOnly: true
+
+      volumes:
+        - name: load-test-script
+          configMap:
+            name: linkforge-k6-scripts

@@ -78,6 +78,7 @@ def mock_redis():
 
     # Rate limiting operations
     redis.evalsha = AsyncMock(return_value=[1, 99, 60])
+    redis.eval = AsyncMock(return_value=1)
 
     # Redis Streams operations
     redis.xadd = AsyncMock(return_value="1-0")

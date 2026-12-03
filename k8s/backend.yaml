@@ -31,7 +31,6 @@ metadata:
     component: backend
 
 spec:
-  replicas: 1
   revisionHistoryLimit: 5
   minReadySeconds: 10
   progressDeadlineSeconds: 300
@@ -59,7 +58,7 @@ spec:
 
       containers:
         - name: backend
-          image: linkforge-api:b1669c98614b
+          image: linkforge-api:redis-opt-20261203-230034
           imagePullPolicy: Never
 
           ports:

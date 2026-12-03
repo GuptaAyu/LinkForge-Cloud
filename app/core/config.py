@@ -22,7 +22,8 @@ class Settings(BaseSettings):
 
     # Redis
     REDIS_URL: str = "redis://localhost:6379/0"
-    REDIS_POOL_SIZE: int = 20
+    REDIS_POOL_SIZE: int = 50
+    REDIS_POOL_TIMEOUT: float = 5.0
 
     # JWT
     SECRET_KEY: str = "change-this-secret-key"

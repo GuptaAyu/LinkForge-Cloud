@@ -37,7 +37,7 @@ spec:
 
       containers:
         - name: analytics-worker
-          image: linkforge-api:b1669c98614b
+          image: linkforge-api:redis-opt-20261203-230034
           imagePullPolicy: Never
 
           command:
