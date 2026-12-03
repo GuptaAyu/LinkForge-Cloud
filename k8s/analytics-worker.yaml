@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linkforge-analytics-worker
+  namespace: linkforge
+
+  labels:
+    app: linkforge
+    component: analytics-worker
+
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  minReadySeconds: 10
+  progressDeadlineSeconds: 300
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  selector:
+    matchLabels:
+      app: linkforge
+      component: analytics-worker
+
+  template:
+    metadata:
+      labels:
+        app: linkforge
+        component: analytics-worker
+
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+
+      containers:
+        - name: analytics-worker
+          image: linkforge-api:b1669c98614b
+          imagePullPolicy: Never
+
+          command:
+            - python
+            - -m
+            - app.tasks.analytics_worker
+
+          envFrom:
+            - configMapRef:
+                name: linkforge-config
+            - secretRef:
+                name: linkforge-secret
+
+          env:
+            - name: ANALYTICS_WORKER_ENABLED
+              value: "true"
+
+            - name: DATABASE_POOL_SIZE
+              value: "5"
+
+            - name: DATABASE_MAX_OVERFLOW
+              value: "2"
+
+            - name: PYTHONUNBUFFERED
+              value: "1"
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+
+            limits:
+              cpu: "500m"
+              memory: "256Mi"

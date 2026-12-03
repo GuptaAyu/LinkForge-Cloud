@@ -3,6 +3,7 @@ kind: Job
 metadata:
   name: linkforge-migration
   namespace: linkforge
+
   labels:
     app: linkforge
     component: migration
@@ -53,7 +54,7 @@ spec:
 
       containers:
         - name: migration
-          image: linkforge-api:8f3f332ed119
+          image: linkforge-api:b1669c98614b
           imagePullPolicy: Never
 
           command:

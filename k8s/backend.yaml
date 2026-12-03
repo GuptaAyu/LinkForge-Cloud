@@ -59,7 +59,7 @@ spec:
 
       containers:
         - name: backend
-          image: linkforge-api:8f3f332ed119
+          image: linkforge-api:b1669c98614b
           imagePullPolicy: Never
 
           ports:
@@ -71,6 +71,10 @@ spec:
                 name: linkforge-config
             - secretRef:
                 name: linkforge-secret
+
+          env:
+            - name: ANALYTICS_WORKER_ENABLED
+              value: "false"
 
           resources:
             requests:

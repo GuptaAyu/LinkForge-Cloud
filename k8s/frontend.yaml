@@ -59,7 +59,7 @@ spec:
 
       containers:
         - name: frontend
-          image: linkforge-frontend:8f3f332ed119
+          image: linkforge-frontend:b1669c98614b
           imagePullPolicy: Never
 
           ports:
