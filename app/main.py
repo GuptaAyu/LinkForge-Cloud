@@ -3,16 +3,21 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
-from fastapi import FastAPI, HTTPException, Request, status, Depends
-# pyrefly: ignore [missing-import]
+from fastapi import (
+    FastAPI,
+    HTTPException,
+    Request,
+    status,
+    Depends,
+)
+
 from fastapi.middleware.cors import CORSMiddleware
-# pyrefly: ignore [missing-import]
 from fastapi.responses import JSONResponse, RedirectResponse
-# pyrefly: ignore [missing-import]
 from fastapi.background import BackgroundTasks
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from redis.asyncio import Redis
+
 from app.api.v1.router import api_router
 from app.cache.analytics_cache import AnalyticsCache
 from app.cache.client import close_redis, get_redis
@@ -23,26 +28,64 @@ from app.core.logging import configure_logging, get_logger
 from app.db.session import get_db_session, engine
 from app.middleware.logging import RequestLoggingMiddleware
 from app.services.redirect import RedirectService
-from app.tasks.analytics_tasks import start_analytics_worker, stop_analytics_worker
+
+from app.tasks.analytics_tasks import (
+    start_analytics_worker,
+    stop_analytics_worker,
+)
+
 
 configure_logging(debug=settings.DEBUG)
+
 logger = get_logger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    logger.info("startup", env=settings.ENVIRONMENT, version=settings.APP_VERSION)
+async def lifespan(
+    app: FastAPI,
+) -> AsyncGenerator[None, None]:
 
-    redis = await get_redis()
-    analytics_cache = AnalyticsCache(redis)
-    await start_analytics_worker(analytics_cache)
+    logger.info(
+        "startup",
+        env=settings.ENVIRONMENT,
+        version=settings.APP_VERSION,
+    )
 
-    yield
+    try:
+        redis = await get_redis()
 
-    await stop_analytics_worker()
-    await close_redis()
-    await engine.dispose()
-    logger.info("shutdown_complete")
+        if settings.ANALYTICS_WORKER_ENABLED:
+
+            analytics_cache = AnalyticsCache(redis)
+
+            await start_analytics_worker(
+                analytics_cache
+            )
+
+            logger.info(
+                "embedded_analytics_worker_enabled"
+            )
+
+        else:
+            logger.info(
+                "embedded_analytics_worker_disabled"
+            )
+
+        yield
+
+    finally:
+        try:
+            if settings.ANALYTICS_WORKER_ENABLED:
+                await stop_analytics_worker()
+
+        finally:
+            try:
+                await close_redis()
+
+            finally:
+                await engine.dispose()
+
+        logger.info("shutdown_complete")
 
 
 app = FastAPI(
@@ -53,9 +96,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# ── Middleware ────────────────────────────────────────────────────────────────
+
+# Middleware
 
 app.add_middleware(RequestLoggingMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
@@ -64,43 +109,76 @@ app.add_middleware(
     allow_headers=settings.ALLOWED_HEADERS,
 )
 
-# ── Routers ───────────────────────────────────────────────────────────────────
+
+# Routers
 
 app.include_router(api_router)
 
 
-# ── Exception handlers ────────────────────────────────────────────────────────
+# Exception handlers
 
 @app.exception_handler(AppException)
-async def app_exception_handler(request: Request, exc: AppException) -> JSONResponse:
+async def app_exception_handler(
+    request: Request,
+    exc: AppException,
+) -> JSONResponse:
+
     return JSONResponse(
         status_code=exc.status_code,
-        content={"success": False, "message": exc.message, "data": None},
+        content={
+            "success": False,
+            "message": exc.message,
+            "data": None,
+        },
     )
 
 
 @app.exception_handler(HTTPException)
-async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+async def http_exception_handler(
+    request: Request,
+    exc: HTTPException,
+) -> JSONResponse:
+
     return JSONResponse(
         status_code=exc.status_code,
-        content={"success": False, "message": exc.detail, "data": None},
+        content={
+            "success": False,
+            "message": exc.detail,
+            "data": None,
+        },
     )
 
 
 @app.exception_handler(Exception)
-async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    logger.exception("unhandled_error", path=request.url.path, error=str(exc))
+async def unhandled_exception_handler(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
+
+    logger.exception(
+        "unhandled_error",
+        path=request.url.path,
+        error=str(exc),
+    )
+
     return JSONResponse(
         status_code=500,
-        content={"success": False, "message": "Internal server error", "data": None},
+        content={
+            "success": False,
+            "message": "Internal server error",
+            "data": None,
+        },
     )
 
 
-# ── Redirect endpoint (critical path — kept outside the versioned router) ─────
+# Redirect endpoint
 
 @app.get("/")
 async def root() -> RedirectResponse:
-    return RedirectResponse(url="/docs")
+
+    return RedirectResponse(
+        url="/docs"
+    )
 
 
 @app.get("/{short_code}", include_in_schema=False)
@@ -111,6 +189,7 @@ async def redirect(
     session: AsyncSession = Depends(get_db_session),
     redis: Redis = Depends(get_redis),
 ) -> RedirectResponse:
+
     """
     Resolution order:
       1. Redis cache
@@ -118,10 +197,12 @@ async def redirect(
       3. Asynchronous analytics event
     """
 
-    # Skip API and static paths
     if short_code in (
-        "docs", "redoc", "openapi.json",
-        "health", "favicon.ico"
+        "docs",
+        "redoc",
+        "openapi.json",
+        "health",
+        "favicon.ico",
     ):
         raise HTTPException(status_code=404)
 

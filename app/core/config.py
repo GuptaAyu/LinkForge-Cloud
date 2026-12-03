@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     ANONYMOUS_RATE_LIMIT: int = 20
     ANONYMOUS_RATE_LIMIT_WINDOW: int = 60
 
-    # Cache TTL (seconds)
+    # Cache TTL
     URL_CACHE_TTL: int = 3600
     QR_CACHE_TTL: int = 86400
     ANALYTICS_CACHE_TTL: int = 300
@@ -57,13 +57,31 @@ class Settings(BaseSettings):
     ANALYTICS_BATCH_SIZE: int = 100
     ANALYTICS_FLUSH_INTERVAL: int = 5
 
+    # Redis Streams
+    ANALYTICS_STREAM_KEY: str = "analytics:stream"
+    ANALYTICS_CONSUMER_GROUP: str = "analytics-workers"
+    ANALYTICS_CLAIM_IDLE_MS: int = 60000
+    ANALYTICS_BLOCK_MS: int = 2000
+
+    # Dead-letter stream
+    ANALYTICS_DEAD_LETTER_KEY: str = "analytics:dead-letter"
+    ANALYTICS_DEAD_LETTER_MAX_LENGTH: int = 10000
+
+    # Analytics worker
+    ANALYTICS_WORKER_ENABLED: bool = True
+    ANALYTICS_SHUTDOWN_TIMEOUT: int = 20
+
     @model_validator(mode="after")
     def check_production_secrets(self) -> "Settings":
-        if self.ENVIRONMENT == "production" and self.SECRET_KEY == "change-this-secret-key":
+        if (
+            self.ENVIRONMENT == "production"
+            and self.SECRET_KEY == "change-this-secret-key"
+        ):
             raise ValueError(
                 "SECRET_KEY must be set to a secure random value in production. "
                 "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\""
             )
+
         return self
 
     model_config = SettingsConfigDict(

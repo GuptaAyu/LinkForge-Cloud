@@ -10,6 +10,7 @@ pipeline {
 
     environment {
         SOURCE_REPO = '/var/jenkins_home/local-repos/linkforge-ci.bundle'
+        SOURCE_BRANCH = 'feature/reliable-analytics'
         DOCKER_BUILDKIT = '1'
         TRIVY_IMAGE = 'aquasec/trivy:0.77.0'
     }
@@ -23,7 +24,10 @@ pipeline {
                 sh '''
                     set -e
 
-                    git clone --branch main "$SOURCE_REPO" .
+                    echo "Checking out branch: $SOURCE_BRANCH"
+
+                    git clone --branch "$SOURCE_BRANCH" "$SOURCE_REPO" .
+
                     git log -1 --oneline
                 '''
             }
@@ -44,8 +48,13 @@ pipeline {
                         python:3.12-slim \
                         sh -c '
                             set -e
+
                             tar -xf -
+
                             pip install -r requirements-dev.txt
+
+                            python -m compileall -q app tests integration_tests
+
                             python -m pytest -v --tb=short
                         '
                 '''
@@ -62,9 +71,13 @@ pipeline {
                         python:3.12-slim \
                         sh -c '
                             set -e
+
                             tar -xf -
+
                             pip install pip-audit
+
                             pip-audit -r requirements.txt
+
                             pip-audit -r requirements-dev.txt
                         '
                 '''
@@ -81,9 +94,13 @@ pipeline {
                         node:22-alpine \
                         sh -c '
                             set -e
+
                             tar -xf -
+
                             cd frontend
+
                             npm ci
+
                             npm audit --audit-level=low
                         '
                 '''
@@ -101,10 +118,15 @@ pipeline {
                         node:22-alpine \
                         sh -c '
                             set -e
+
                             tar -xf -
+
                             cd frontend
+
                             npm ci
+
                             npm run build
+
                             test -f dist/index.html
                         '
                 '''
@@ -123,6 +145,8 @@ pipeline {
                     docker build --pull \
                         -t linkforge-api:$COMMIT_ID \
                         .
+
+                    echo "Backend image will also be used by analytics workers."
                 '''
             }
         }
@@ -237,18 +261,23 @@ pipeline {
                         trap - EXIT
 
                         if [ "$RESULT" -ne 0 ]; then
+
                             echo "Integration tests failed. Collecting logs..."
 
                             compose_ci ps -a || true
+
                             compose_ci logs --no-color || true
+
                         fi
 
                         echo "Cleaning up CI environment..."
 
                         if ! compose_ci down -v --remove-orphans; then
+
                             if [ "$RESULT" -eq 0 ]; then
                                 RESULT=1
                             fi
+
                         fi
 
                         exit "$RESULT"
@@ -257,19 +286,87 @@ pipeline {
                     trap cleanup EXIT
 
                     echo "Validating CI configuration..."
+
                     compose_ci config --quiet
 
                     echo "Starting isolated CI environment..."
-                    compose_ci up -d --wait --wait-timeout 120
+
+                    compose_ci up -d \
+                        --scale analytics-worker=2 \
+                        --wait \
+                        --wait-timeout 120
 
                     echo "Checking container status..."
+
                     compose_ci ps -a
 
-                    echo "Running integration tests..."
+                    echo "Verifying analytics worker replicas..."
+
+                    WORKER_COUNT=$(compose_ci ps \
+                        --status running \
+                        -q analytics-worker | wc -l)
+
+                    if [ "$WORKER_COUNT" -ne 2 ]; then
+
+                        echo "Expected 2 running analytics workers."
+                        echo "Actual worker count: $WORKER_COUNT"
+
+                        exit 1
+
+                    fi
+
+                    echo "Both analytics worker containers are running."
+
+                    echo "========================================"
+                    echo "Running application smoke tests..."
+                    echo "========================================"
+
                     compose_ci exec -T api python - \
                         < integration_tests/smoke_test.py
 
-                    echo "Integration tests completed successfully!"
+                    echo "========================================"
+                    echo "Running analytics integration tests..."
+                    echo "========================================"
+
+                    compose_ci exec -T api python - \
+                        < integration_tests/analytics_test.py
+
+                    echo "========================================"
+                    echo "Verifying Redis Streams state..."
+                    echo "========================================"
+
+                    STREAM_LENGTH=$(compose_ci exec -T redis \
+                        redis-cli --raw XLEN analytics:stream)
+
+                    PENDING_COUNT=$(compose_ci exec -T redis \
+                        redis-cli --raw XPENDING \
+                        analytics:stream analytics-workers | head -n 1)
+
+                    echo "Remaining stream entries: $STREAM_LENGTH"
+                    echo "Pending analytics events: $PENDING_COUNT"
+
+                    if [ "$STREAM_LENGTH" != "0" ]; then
+                        echo "Analytics stream has unprocessed entries."
+                        exit 1
+                    fi
+
+                    if [ "$PENDING_COUNT" != "0" ]; then
+                        echo "Analytics consumer group has pending events."
+                        exit 1
+                    fi
+
+                    echo "Redis Streams verification passed."
+
+                    echo "========================================"
+                    echo "Analytics worker logs..."
+                    echo "========================================"
+
+                    compose_ci logs \
+                        --no-color \
+                        --tail=50 \
+                        analytics-worker
+
+                    echo "All integration tests completed successfully!"
                 '''
             }
         }
@@ -302,9 +399,11 @@ pipeline {
                         linkforge-frontend:ci-latest
 
                     echo "Backend Docker images:"
+
                     docker images linkforge-api
 
                     echo "Frontend Docker images:"
+
                     docker images linkforge-frontend
 
                     echo "Docker images promoted successfully!"
@@ -316,6 +415,8 @@ pipeline {
     post {
         success {
             echo 'LinkForge CI pipeline completed successfully!'
+            echo 'Backend, frontend and analytics integration checks passed.'
+            echo 'Verified Docker images promoted to ci-latest.'
         }
 
         failure {

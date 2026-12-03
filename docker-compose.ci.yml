@@ -6,9 +6,13 @@ x-api-environment: &api-environment
   REDIS_URL: redis://redis:6379/0
   SECRET_KEY: ci-testing-only-not-for-production
   BASE_URL: http://api:8000
+  ANALYTICS_WORKER_ENABLED: "false"
+  ANALYTICS_CLAIM_IDLE_MS: "3000"
+  ANALYTICS_BLOCK_MS: "1000"
+  ANALYTICS_FLUSH_INTERVAL: "1"
+  ANALYTICS_BATCH_SIZE: "100"
 
 services:
-
   postgres:
     image: postgres:16-alpine
     environment:
@@ -60,6 +64,23 @@ services:
       timeout: 5s
       retries: 15
       start_period: 10s
+    networks:
+      - ci_network
+
+  analytics-worker:
+    image: linkforge-api:${IMAGE_TAG:?IMAGE_TAG is required}
+    command: ["python", "-m", "app.tasks.analytics_worker"]
+    environment:
+      <<: *api-environment
+      ANALYTICS_WORKER_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 30s
     networks:
       - ci_network
 

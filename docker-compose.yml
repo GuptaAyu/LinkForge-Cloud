@@ -24,6 +24,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    image: linkforge-api:local
     ports:
       - "127.0.0.1:8000:8000"
     env_file:
@@ -31,6 +32,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/urlshortener
       REDIS_URL: redis://redis:6379/0
+      ANALYTICS_WORKER_ENABLED: "false"
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,6 +47,30 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+    networks:
+      - app_network
+
+  analytics-worker:
+    image: linkforge-api:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "app.tasks.analytics_worker"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/urlshortener
+      REDIS_URL: redis://redis:6379/0
+      ANALYTICS_WORKER_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 30s
     networks:
       - app_network
 
@@ -84,6 +110,7 @@ services:
       - app_network
 
   migrate:
+    image: linkforge-api:local
     build:
       context: .
       dockerfile: Dockerfile
