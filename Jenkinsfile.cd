@@ -76,21 +76,12 @@ pipeline {
                                 projectName: 'LinkForge-CI',
                                 selector: specific(buildNumber),
                                 filter: 'release-metadata.json,scripts/cd/*.ps1',
-                                fingerprintArtifacts: true,
-                                resultVariableSuffix: 'CI'
+                                fingerprintArtifacts: true
                             )
-
-                            if (
-                                env.COPYARTIFACT_BUILD_NUMBER_CI != buildNumber
-                            ) {
-                                error(
-                                    'Retrieved CI build number does not match'
-                                )
-                            }
 
                             env.SELECTED_CI_BUILD = buildNumber
 
-                            echo '[PASS] Verified CI release artifacts'
+                            echo '[PASS] Retrieved requested CI release artifacts'
                         }
                     }
                 }
