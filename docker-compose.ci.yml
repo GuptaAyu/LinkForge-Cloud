@@ -80,6 +80,20 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          from prometheus_client.parser import text_string_to_metric_families;
+          body = urllib.request.urlopen('http://127.0.0.1:9100/metrics', timeout=4).read().decode();
+          assert any(s.name == 'linkforge_analytics_worker_up' and s.value == 1 for f in text_string_to_metric_families(body) for s in f.samples)
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
     stop_grace_period: 30s
     networks:
       - ci_network

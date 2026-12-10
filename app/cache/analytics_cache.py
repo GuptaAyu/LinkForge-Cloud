@@ -7,6 +7,10 @@ from redis.asyncio import Redis
 from redis.exceptions import ResponseError
 
 from app.core.config import settings
+from app.core.metrics import (
+    ANALYTICS_EVENTS_PUBLISHED,
+    ANALYTICS_DEAD_LETTER_EVENTS,
+)
 
 
 _STREAM_KEY = settings.ANALYTICS_STREAM_KEY
@@ -46,12 +50,16 @@ class AnalyticsCache:
         event: dict[str, Any],
     ) -> str:
 
-        return await self._redis.xadd(
+        message_id = await self._redis.xadd(
             _STREAM_KEY,
             {
                 "payload": json.dumps(event),
             },
         )
+
+        ANALYTICS_EVENTS_PUBLISHED.inc()
+
+        return message_id
 
     # Read new events
 
@@ -158,6 +166,8 @@ class AnalyticsCache:
             maxlen=settings.ANALYTICS_DEAD_LETTER_MAX_LENGTH,
             approximate=True,
         )
+
+        ANALYTICS_DEAD_LETTER_EVENTS.inc()
 
         # Remove only after successful dead-letter insertion.
         await self.complete_events([message_id])

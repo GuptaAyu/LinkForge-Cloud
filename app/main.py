@@ -12,8 +12,17 @@ from fastapi import (
 )
 
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import (
+    JSONResponse,
+    RedirectResponse,
+    Response,
+)
 from fastapi.background import BackgroundTasks
+
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    generate_latest,
+)
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from redis.asyncio import Redis
@@ -27,6 +36,7 @@ from app.core.exceptions import AppException
 from app.core.logging import configure_logging, get_logger
 from app.db.session import get_db_session, engine
 from app.middleware.logging import RequestLoggingMiddleware
+from app.middleware.metrics import PrometheusMiddleware
 from app.services.redirect import RedirectService
 
 from app.tasks.analytics_tasks import (
@@ -39,6 +49,10 @@ configure_logging(debug=settings.DEBUG)
 
 logger = get_logger(__name__)
 
+
+# ============================================================
+# Application lifecycle
+# ============================================================
 
 @asynccontextmanager
 async def lifespan(
@@ -67,6 +81,7 @@ async def lifespan(
             )
 
         else:
+
             logger.info(
                 "embedded_analytics_worker_disabled"
             )
@@ -88,6 +103,10 @@ async def lifespan(
         logger.info("shutdown_complete")
 
 
+# ============================================================
+# FastAPI application
+# ============================================================
+
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
@@ -97,7 +116,9 @@ app = FastAPI(
 )
 
 
+# ============================================================
 # Middleware
+# ============================================================
 
 app.add_middleware(RequestLoggingMiddleware)
 
@@ -109,13 +130,35 @@ app.add_middleware(
     allow_headers=settings.ALLOWED_HEADERS,
 )
 
+app.add_middleware(PrometheusMiddleware)
 
+
+# ============================================================
 # Routers
+# ============================================================
 
 app.include_router(api_router)
 
 
+# ============================================================
+# Internal Prometheus endpoint
+# ============================================================
+
+@app.get("/internal/metrics", include_in_schema=False)
+def metrics() -> Response:
+
+    return Response(
+        content=generate_latest(),
+        headers={
+            "Content-Type": CONTENT_TYPE_LATEST,
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+# ============================================================
 # Exception handlers
+# ============================================================
 
 @app.exception_handler(AppException)
 async def app_exception_handler(
@@ -171,7 +214,9 @@ async def unhandled_exception_handler(
     )
 
 
+# ============================================================
 # Redirect endpoint
+# ============================================================
 
 @app.get("/")
 async def root() -> RedirectResponse:
@@ -196,6 +241,10 @@ async def redirect(
       2. PostgreSQL database
       3. Asynchronous analytics event
     """
+
+    # Reserved application routes.
+    # "metrics" is intentionally not reserved because
+    # monitoring now uses /internal/metrics.
 
     if short_code in (
         "docs",

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import socket
+import time
 import uuid
 from collections import Counter
 from datetime import datetime
@@ -13,6 +14,15 @@ from redis.exceptions import ResponseError
 from app.cache.analytics_cache import AnalyticsCache
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.metrics import (
+    ANALYTICS_EVENTS_PROCESSED,
+    ANALYTICS_DUPLICATE_EVENTS,
+    ANALYTICS_PROCESSING_ERRORS,
+    ANALYTICS_RECOVERED_EVENTS,
+    ANALYTICS_BATCH_DURATION,
+    ANALYTICS_BATCH_SIZE,
+    ANALYTICS_WORKER_UP,
+)
 from app.db.session import AsyncSessionFactory
 from app.repositories.click_event import ClickEventRepository
 from app.repositories.url import URLRepository
@@ -27,7 +37,7 @@ class AnalyticsProcessor:
 
     Supports batch processing, pending event recovery,
     idempotent database writes, deleted URL handling,
-    and graceful shutdown.
+    graceful shutdown and Prometheus monitoring.
     """
 
     def __init__(self, analytics_cache: AnalyticsCache) -> None:
@@ -109,31 +119,43 @@ class AnalyticsProcessor:
 
         group_initialized = False
 
-        while self._running:
-            try:
-                if not group_initialized:
-                    await self._cache.ensure_consumer_group()
-                    group_initialized = True
+        ANALYTICS_WORKER_UP.set(1)
 
-                if not self._running:
-                    break
+        try:
+            while self._running:
+                try:
+                    if not group_initialized:
+                        await self._cache.ensure_consumer_group()
+                        group_initialized = True
 
-                await self._flush()
+                    if not self._running:
+                        break
 
-            except Exception as exc:
-                if isinstance(exc, ResponseError) and "NOGROUP" in str(exc):
-                    group_initialized = False
-                    self._claim_cursor = "0-0"
+                    await self._flush()
 
-                logger.error(
-                    "analytics_processing_error",
-                    consumer=self._consumer_name,
-                    error_type=type(exc).__name__,
-                )
+                except Exception as exc:
 
-                await self._wait(
-                    settings.ANALYTICS_FLUSH_INTERVAL
-                )
+                    ANALYTICS_PROCESSING_ERRORS.inc()
+
+                    if (
+                        isinstance(exc, ResponseError)
+                        and "NOGROUP" in str(exc)
+                    ):
+                        group_initialized = False
+                        self._claim_cursor = "0-0"
+
+                    logger.error(
+                        "analytics_processing_error",
+                        consumer=self._consumer_name,
+                        error_type=type(exc).__name__,
+                    )
+
+                    await self._wait(
+                        settings.ANALYTICS_FLUSH_INTERVAL
+                    )
+
+        finally:
+            ANALYTICS_WORKER_UP.set(0)
 
     async def _flush(self) -> None:
 
@@ -149,6 +171,11 @@ class AnalyticsProcessor:
         self._claim_cursor = next_cursor
 
         if pending_events:
+
+            ANALYTICS_RECOVERED_EVENTS.inc(
+                len(pending_events)
+            )
+
             logger.info(
                 "analytics_pending_events_recovered",
                 consumer=self._consumer_name,
@@ -176,6 +203,23 @@ class AnalyticsProcessor:
 
         if not messages:
             return
+
+        started_at = time.perf_counter()
+
+        ANALYTICS_BATCH_SIZE.observe(len(messages))
+
+        try:
+            await self._persist_batch(messages)
+
+        finally:
+            ANALYTICS_BATCH_DURATION.observe(
+                time.perf_counter() - started_at
+            )
+
+    async def _persist_batch(
+        self,
+        messages: list[tuple[str, dict[str, str]]],
+    ) -> None:
 
         parsed_events: list[
             tuple[str, dict[str, str], dict[str, Any]]
@@ -335,6 +379,15 @@ class AnalyticsProcessor:
                     )
 
             await session.commit()
+
+            # Record only successfully committed database writes.
+            ANALYTICS_EVENTS_PROCESSED.inc(
+                len(inserted_url_ids)
+            )
+
+            ANALYTICS_DUPLICATE_EVENTS.inc(
+                len(db_events) - len(inserted_url_ids)
+            )
 
         # Acknowledge only after successful database commit.
         if valid_message_ids:

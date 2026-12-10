@@ -333,6 +333,15 @@ pipeline {
                         < integration_tests/analytics_test.py
 
                     echo "========================================"
+                    echo "Running monitoring integration tests..."
+                    echo "========================================"
+
+                    compose_ci exec -T api python - \
+                        < integration_tests/metrics_test.py
+
+                    echo "Monitoring integration tests passed."
+
+                    echo "========================================"
                     echo "Verifying Redis Streams state..."
                     echo "========================================"
 
@@ -447,7 +456,7 @@ EOF
                 onlyIfSuccessful: true
             )
             echo 'LinkForge CI pipeline completed successfully!'
-            echo 'Backend, frontend and analytics integration checks passed.'
+            echo 'Backend, frontend, analytics and monitoring integration checks passed.'
             echo 'Verified Docker images promoted to ci-latest.'
 
             echo 'Triggering LinkForge-CD for successful CI release'
