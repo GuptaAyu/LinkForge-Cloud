@@ -1,5 +1,5 @@
 pipeline {
-    agent any
+    agent { label 'built-in' }
 
     options {
         timestamps()
@@ -142,7 +142,7 @@ pipeline {
 
                     echo "Building backend image: $COMMIT_ID"
 
-                    docker build --pull \
+                    docker build --pull --no-cache \
                         -t linkforge-api:$COMMIT_ID \
                         .
 
@@ -160,7 +160,7 @@ pipeline {
 
                     echo "Building frontend image: $COMMIT_ID"
 
-                    docker build --pull \
+                    docker build --pull --no-cache \
                         --build-arg VITE_API_BASE_URL=/api-proxy \
                         -t linkforge-frontend:$COMMIT_ID \
                         ./frontend
