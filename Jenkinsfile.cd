@@ -1,0 +1,432 @@
+pipeline {
+
+    agent none
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout(true)
+
+        buildDiscarder(
+            logRotator(numToKeepStr: '20')
+        )
+    }
+
+    parameters {
+
+        string(
+            name: 'CI_BUILD_NUMBER',
+            defaultValue: '',
+            description: 'Successful LinkForge-CI build number'
+        )
+
+        booleanParam(
+            name: 'FORCE_SMOKE_FAILURE',
+            defaultValue: false,
+            description: 'Simulate a verification failure to test rollback'
+        )
+    }
+
+    stages {
+
+        stage('Continuous Deployment') {
+
+            agent {
+                label 'linkforge-cd'
+            }
+
+            options {
+                timeout(time: 45, unit: 'MINUTES')
+            }
+
+            stages {
+
+                stage('Retrieve CI Release') {
+
+                    steps {
+
+                        deleteDir()
+
+                        script {
+
+                            def buildNumber =
+                                params.CI_BUILD_NUMBER.trim()
+
+                            if (!(buildNumber ==~ /[1-9][0-9]*/)) {
+                                error('Invalid CI build number')
+                            }
+
+                            echo "Checking CI build #${buildNumber}"
+
+                            def ciBuild = waitForBuild(
+                                runId: "LinkForge-CI#${buildNumber}",
+                                propagate: false
+                            )
+
+                            if (ciBuild.result != 'SUCCESS') {
+
+                                error(
+                                    "Deployment rejected: CI build #${buildNumber} result is ${ciBuild.result}"
+                                )
+                            }
+
+                            echo '[PASS] CI build completed successfully'
+
+                            copyArtifacts(
+                                projectName: 'LinkForge-CI',
+                                selector: specific(buildNumber),
+                                filter: 'release-metadata.json,scripts/cd/*.ps1',
+                                fingerprintArtifacts: true,
+                                resultVariableSuffix: 'CI'
+                            )
+
+                            if (
+                                env.COPYARTIFACT_BUILD_NUMBER_CI != buildNumber
+                            ) {
+                                error(
+                                    'Retrieved CI build number does not match'
+                                )
+                            }
+
+                            env.SELECTED_CI_BUILD = buildNumber
+
+                            echo '[PASS] Verified CI release artifacts'
+                        }
+                    }
+                }
+
+                stage('Validate Release Metadata') {
+
+                    steps {
+
+                        powershell '''
+                            $ErrorActionPreference = "Stop"
+
+                            $required = @(
+                                "release-metadata.json",
+                                "scripts/cd/distribute.ps1",
+                                "scripts/cd/deploy.ps1",
+                                "scripts/cd/verify.ps1",
+                                "scripts/cd/rollback.ps1"
+                            )
+
+                            foreach ($file in $required) {
+
+                                if (-not (Test-Path $file)) {
+                                    throw "Missing CI artifact: $file"
+                                }
+
+                                Write-Host "[PASS] Artifact: $file"
+                            }
+
+                            $metadata = Get-Content `
+                                release-metadata.json -Raw |
+                                ConvertFrom-Json
+
+                            if ($metadata.schema_version -ne 1) {
+                                throw "Unsupported metadata schema"
+                            }
+
+                            if ($metadata.ci_job -cne "LinkForge-CI") {
+                                throw "Unexpected CI source job"
+                            }
+
+                            if (
+                                [string]$metadata.ci_build_number -cne
+                                $env:SELECTED_CI_BUILD
+                            ) {
+                                throw "CI build number mismatch"
+                            }
+
+                            if (
+                                $metadata.git_commit -notmatch
+                                '^[a-f0-9]{40}$'
+                            ) {
+                                throw "Invalid Git commit"
+                            }
+
+                            $expectedTag = `
+                                $metadata.git_commit.Substring(0, 12) +
+                                "-b" +
+                                $env:SELECTED_CI_BUILD
+
+                            if (
+                                $metadata.release_tag -cne $expectedTag
+                            ) {
+                                throw "Release tag mismatch"
+                            }
+
+                            foreach ($id in @(
+                                $metadata.api_image_id,
+                                $metadata.frontend_image_id
+                            )) {
+
+                                if (
+                                    $id -notmatch '^sha256:[a-f0-9]{64}$'
+                                ) {
+                                    throw "Invalid image identity"
+                                }
+                            }
+
+                            Write-Host "`n=== VERIFIED RELEASE ==="
+
+                            Write-Host "CI build: $env:SELECTED_CI_BUILD"
+
+                            Write-Host "Release: $($metadata.release_tag)"
+
+                            Write-Host "Git commit: $($metadata.git_commit)"
+
+                            Write-Host "API image: $($metadata.api_image_id)"
+
+                            Write-Host "Frontend image: $($metadata.frontend_image_id)"
+
+                            Write-Host "RELEASE METADATA VALIDATED"
+
+                            exit 0
+                        '''
+
+                        script {
+
+                            env.RELEASE_TAG = powershell(
+                                returnStdout: true,
+                                script: '''
+                                    $ErrorActionPreference = "Stop"
+
+                                    $metadata = Get-Content `
+                                        release-metadata.json -Raw |
+                                        ConvertFrom-Json
+
+                                    Write-Output $metadata.release_tag
+
+                                    exit 0
+                                '''
+                            ).trim()
+
+                            currentBuild.description =
+                                "Release: ${env.RELEASE_TAG}"
+                        }
+                    }
+                }
+
+                stage('Distribute Verified Images') {
+
+                    steps {
+
+                        powershell '''
+                            $ErrorActionPreference = "Stop"
+
+                            & ./scripts/cd/distribute.ps1 `
+                                -MetadataPath "release-metadata.json" `
+                                -MinikubeProfile "linkforge"
+
+                            exit 0
+                        '''
+                    }
+                }
+
+                stage('Pre-deployment Verification') {
+
+                    steps {
+
+                        withCredentials([
+
+                            file(
+                                credentialsId: 'linkforge-cd-kubeconfig',
+                                variable: 'CD_KUBECONFIG'
+                            ),
+
+                            usernamePassword(
+                                credentialsId: 'linkforge-smoke-credentials',
+                                usernameVariable: 'SMOKE_USERNAME',
+                                passwordVariable: 'SMOKE_PASSWORD'
+                            )
+
+                        ]) {
+
+                            powershell '''
+                                $ErrorActionPreference = "Stop"
+
+                                & ./scripts/cd/verify.ps1
+
+                                exit 0
+                            '''
+                        }
+                    }
+                }
+
+                stage('Deploy and Verify Release') {
+
+                    steps {
+
+                        withCredentials([
+
+                            file(
+                                credentialsId: 'linkforge-cd-kubeconfig',
+                                variable: 'CD_KUBECONFIG'
+                            ),
+
+                            usernamePassword(
+                                credentialsId: 'linkforge-smoke-credentials',
+                                usernameVariable: 'SMOKE_USERNAME',
+                                passwordVariable: 'SMOKE_PASSWORD'
+                            )
+
+                        ]) {
+
+                            script {
+
+                                try {
+
+                                    stage('Rolling Deployment') {
+
+                                        echo "Deploying release: ${env.RELEASE_TAG}"
+
+                                        powershell '''
+                                            $ErrorActionPreference = "Stop"
+
+                                            & ./scripts/cd/deploy.ps1 `
+                                                -ReleaseTag $env:RELEASE_TAG
+
+                                            exit 0
+                                        '''
+                                    }
+
+                                    stage('Post-deployment Smoke Test') {
+
+                                        powershell '''
+                                            $ErrorActionPreference = "Stop"
+
+                                            & ./scripts/cd/verify.ps1
+
+                                            exit 0
+                                        '''
+
+                                        if (params.FORCE_SMOKE_FAILURE) {
+
+                                            error(
+                                                'Intentional failure for rollback testing'
+                                            )
+                                        }
+                                    }
+
+                                    currentBuild.description =
+                                        "Deployed: ${env.RELEASE_TAG}"
+
+                                    echo 'Deployment and verification passed.'
+
+                                } catch (deploymentError) {
+
+                                    echo 'Deployment or verification failed.'
+
+                                    echo "Failure reason: ${deploymentError.message}"
+
+                                    if (
+                                        fileExists('deployment-snapshot.json')
+                                    ) {
+
+                                        stage('Automatic Rollback') {
+
+                                            try {
+
+                                                echo 'Restoring previous deployment images...'
+
+                                                powershell '''
+                                                    $ErrorActionPreference = "Stop"
+
+                                                    & ./scripts/cd/rollback.ps1
+
+                                                    exit 0
+                                                '''
+
+                                                echo 'Verifying application recovery...'
+
+                                                powershell '''
+                                                    $ErrorActionPreference = "Stop"
+
+                                                    & ./scripts/cd/verify.ps1
+
+                                                    exit 0
+                                                '''
+
+                                                currentBuild.description =
+                                                    "Rolled back: ${env.RELEASE_TAG}"
+
+                                                echo 'Rollback and recovery verification passed.'
+
+                                            } catch (rollbackError) {
+
+                                                currentBuild.description =
+                                                    'ROLLBACK FAILED - manual intervention required'
+
+                                                echo "Rollback error: ${rollbackError.message}"
+
+                                                error(
+                                                    'Automatic rollback or recovery verification failed.'
+                                                )
+                                            }
+                                        }
+
+                                    } else {
+
+                                        echo 'No deployment snapshot exists.'
+
+                                        echo 'Rollback was not attempted.'
+                                    }
+
+                                    error(
+                                        'Release deployment failed. Check deployment and rollback logs.'
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            post {
+
+                always {
+
+                    archiveArtifacts(
+                        artifacts: 'release-metadata.json,deployment-snapshot.json',
+                        allowEmptyArchive: true,
+                        fingerprint: true
+                    )
+                }
+            }
+        }
+    }
+
+    post {
+
+        success {
+
+            echo '========================================'
+            echo 'LINKFORGE CD PIPELINE PASSED'
+            echo '========================================'
+
+            echo "Successfully deployed release: ${env.RELEASE_TAG}"
+        }
+
+        failure {
+
+            echo '========================================'
+            echo 'LINKFORGE CD PIPELINE FAILED'
+            echo '========================================'
+
+            echo 'Check deployment and rollback logs.'
+        }
+
+        aborted {
+
+            echo 'LINKFORGE CD PIPELINE ABORTED'
+
+            echo 'Check the current Kubernetes deployment state.'
+        }
+
+        always {
+
+            echo 'Continuous deployment execution completed.'
+        }
+    }
+}

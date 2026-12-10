@@ -6,6 +6,7 @@ pipeline {
         disableConcurrentBuilds()
         skipDefaultCheckout(true)
         timeout(time: 30, unit: 'MINUTES')
+        copyArtifactPermission('LinkForge-CD')
     }
 
     environment {
@@ -138,7 +139,7 @@ pipeline {
                 sh '''
                     set -e
 
-                    COMMIT_ID=$(git rev-parse --short=12 HEAD)
+                    COMMIT_ID=$(git rev-parse --short=12 HEAD)-b${BUILD_NUMBER}
 
                     echo "Building backend image: $COMMIT_ID"
 
@@ -156,7 +157,7 @@ pipeline {
                 sh '''
                     set -e
 
-                    COMMIT_ID=$(git rev-parse --short=12 HEAD)
+                    COMMIT_ID=$(git rev-parse --short=12 HEAD)-b${BUILD_NUMBER}
 
                     echo "Building frontend image: $COMMIT_ID"
 
@@ -173,7 +174,7 @@ pipeline {
                 sh '''
                     set -e
 
-                    COMMIT_ID=$(git rev-parse --short=12 HEAD)
+                    COMMIT_ID=$(git rev-parse --short=12 HEAD)-b${BUILD_NUMBER}
 
                     docker volume create trivy_cache
 
@@ -245,7 +246,7 @@ pipeline {
                 sh '''
                     set -e
 
-                    IMAGE_TAG=$(git rev-parse --short=12 HEAD)
+                    IMAGE_TAG=$(git rev-parse --short=12 HEAD)-b${BUILD_NUMBER}
                     export IMAGE_TAG
 
                     CI_PROJECT="linkforge-ci-${BUILD_NUMBER}"
@@ -376,7 +377,7 @@ pipeline {
                 sh '''
                     set -e
 
-                    COMMIT_ID=$(git rev-parse --short=12 HEAD)
+                    COMMIT_ID=$(git rev-parse --short=12 HEAD)-b${BUILD_NUMBER}
 
                     echo "Verifying backend Docker image..."
 
@@ -406,6 +407,32 @@ pipeline {
 
                     docker images linkforge-frontend
 
+                    echo "Publishing CI release metadata..."
+
+                    FULL_COMMIT=$(git rev-parse HEAD)
+
+                    API_ID=$(docker image inspect \
+                        linkforge-api:$COMMIT_ID \
+                        --format='{{.Id}}')
+
+                    FRONTEND_ID=$(docker image inspect \
+                        linkforge-frontend:$COMMIT_ID \
+                        --format='{{.Id}}')
+
+                    cat > release-metadata.json <<EOF
+{
+    "schema_version": 1,
+    "release_tag": "$COMMIT_ID",
+    "git_commit": "$FULL_COMMIT",
+    "ci_build_number": "$BUILD_NUMBER",
+    "ci_job": "$JOB_NAME",
+    "api_image_id": "$API_ID",
+    "frontend_image_id": "$FRONTEND_ID"
+}
+EOF
+
+                    cat release-metadata.json
+
                     echo "Docker images promoted successfully!"
                 '''
             }
@@ -414,6 +441,11 @@ pipeline {
 
     post {
         success {
+            archiveArtifacts(
+                artifacts: 'release-metadata.json,scripts/cd/*.ps1',
+                fingerprint: true,
+                onlyIfSuccessful: true
+            )
             echo 'LinkForge CI pipeline completed successfully!'
             echo 'Backend, frontend and analytics integration checks passed.'
             echo 'Verified Docker images promoted to ci-latest.'

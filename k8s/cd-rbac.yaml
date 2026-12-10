@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: linkforge-cd
+  namespace: linkforge
+  labels:
+    app: linkforge
+    component: cd
+automountServiceAccountToken: false
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: linkforge-cd-role
+  namespace: linkforge
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames:
+      - linkforge-backend
+      - linkforge-analytics-worker
+      - linkforge-frontend
+    verbs: ["patch"]
+
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+
+  - apiGroups: [""]
+    resources: ["pods", "services"]
+    verbs: ["get", "list", "watch"]
+
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+
+  - apiGroups: [""]
+    resources: ["pods/portforward"]
+    verbs: ["create"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: linkforge-cd-binding
+  namespace: linkforge
+subjects:
+  - kind: ServiceAccount
+    name: linkforge-cd
+    namespace: linkforge
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: linkforge-cd-role
