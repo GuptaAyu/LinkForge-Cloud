@@ -449,6 +449,23 @@ EOF
             echo 'LinkForge CI pipeline completed successfully!'
             echo 'Backend, frontend and analytics integration checks passed.'
             echo 'Verified Docker images promoted to ci-latest.'
+
+            echo 'Triggering LinkForge-CD for successful CI release'
+
+            build job: 'LinkForge-CD',
+                wait: false,
+                parameters: [
+                    string(
+                        name: 'CI_BUILD_NUMBER',
+                        value: env.BUILD_NUMBER
+                    ),
+                    booleanParam(
+                        name: 'FORCE_SMOKE_FAILURE',
+                        value: false
+                    )
+                ]
+
+            echo "CD trigger submitted for CI build #${env.BUILD_NUMBER}"
         }
 
         failure {
