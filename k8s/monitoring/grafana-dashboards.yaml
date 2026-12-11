@@ -1,0 +1,1272 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards
+  namespace: monitoring
+  labels:
+    app: grafana
+    component: monitoring
+data:
+  application-overview.json: |
+    {
+        "schemaVersion":  39,
+        "id":  null,
+        "tags":  [
+                     "linkforge",
+                     "backend",
+                     "fastapi"
+                 ],
+        "version":  1,
+        "panels":  [
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "short"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  1,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  6,
+                                           "h":  5,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Backend Scrape Targets Up",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Healthy targets",
+                                               "expr":  "sum(up{job=\"linkforge-backend\"}) or vector(0)",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "description":  "Number of healthy discovered backend targets. Zero includes absent targets.",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "value",
+                                           "graphMode":  "area",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "reqps"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  2,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  6,
+                                           "h":  5,
+                                           "x":  6
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "HTTP Requests / Second",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Requests/s",
+                                               "expr":  "sum(rate(linkforge_http_requests_total{job=\"linkforge-backend\"}[5m]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "description":  "HTTP throughput across backend replicas.",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "value",
+                                           "graphMode":  "area",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "s"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  3,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  6,
+                                           "h":  5,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "P95 Request Latency",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "P95",
+                                               "expr":  "histogram_quantile(0.95,sum by(le)(rate(linkforge_http_request_duration_seconds_bucket{job=\"linkforge-backend\"}[5m])))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "description":  "95th percentile request duration. No traffic may produce NaN.",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "value",
+                                           "graphMode":  "area",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "percent"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  4,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  6,
+                                           "h":  5,
+                                           "x":  18
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "HTTP 5xx Error Percentage",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "5xx %",
+                                               "expr":  "100 * (sum(rate(linkforge_http_requests_total{job=\"linkforge-backend\",status=~\"5..\"}[5m])) or vector(0)) / sum(rate(linkforge_http_requests_total{job=\"linkforge-backend\"}[5m]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "description":  "Percentage of requests returning server errors. Undefined when there is no traffic.",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "value",
+                                           "graphMode":  "area",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "reqps"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  5,
+                           "gridPos":  {
+                                           "y":  5,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Request Throughput",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Requests/s",
+                                               "expr":  "sum(rate(linkforge_http_requests_total{job=\"linkforge-backend\"}[5m]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Total HTTP requests per second over time.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "s"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  6,
+                           "gridPos":  {
+                                           "y":  5,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Request Latency Percentiles",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "P50",
+                                               "expr":  "histogram_quantile(0.50,sum by(le)(rate(linkforge_http_request_duration_seconds_bucket{job=\"linkforge-backend\"}[5m])))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           },
+                                           {
+                                               "legendFormat":  "P95",
+                                               "expr":  "histogram_quantile(0.95,sum by(le)(rate(linkforge_http_request_duration_seconds_bucket{job=\"linkforge-backend\"}[5m])))",
+                                               "refId":  "B",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           },
+                                           {
+                                               "legendFormat":  "P99",
+                                               "expr":  "histogram_quantile(0.99,sum by(le)(rate(linkforge_http_request_duration_seconds_bucket{job=\"linkforge-backend\"}[5m])))",
+                                               "refId":  "C",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Aggregated P50, P95 and P99 latency across backend replicas.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "reqps"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  7,
+                           "gridPos":  {
+                                           "y":  13,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "HTTP Status Codes",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "{{status}}",
+                                               "expr":  "sum by(status)(rate(linkforge_http_requests_total{job=\"linkforge-backend\"}[5m]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Request rate grouped by HTTP response status.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "reqps"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  8,
+                           "gridPos":  {
+                                           "y":  13,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Top 10 API Endpoints",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "{{method}} {{route}}",
+                                               "expr":  "topk(10,sum by(method,route)(rate(linkforge_http_requests_total{job=\"linkforge-backend\"}[5m])))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Most frequently requested bounded route templates.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "short"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  9,
+                           "gridPos":  {
+                                           "y":  21,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Requests In Progress",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Active requests",
+                                               "expr":  "sum(linkforge_http_requests_in_progress{job=\"linkforge-backend\"})",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Current concurrent HTTP requests across backend replicas.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "short"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  10,
+                           "gridPos":  {
+                                           "y":  21,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Backend Target Health",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Healthy targets",
+                                               "expr":  "sum(up{job=\"linkforge-backend\"}) or vector(0)",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           },
+                                           {
+                                               "legendFormat":  "Discovered targets",
+                                               "expr":  "count(up{job=\"linkforge-backend\"}) or vector(0)",
+                                               "refId":  "B",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Scrape health and number of discovered targets. This is not the desired HPA replica count.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       }
+                   ],
+        "description":  "HTTP performance and backend health",
+        "editable":  false,
+        "timezone":  "browser",
+        "time":  {
+                     "to":  "now",
+                     "from":  "now-1h"
+                 },
+        "refresh":  "15s",
+        "title":  "LinkForge - Application Overview",
+        "uid":  "linkforge-application"
+    }
+  reliable-analytics.json: |
+    {
+        "schemaVersion":  39,
+        "id":  null,
+        "tags":  [
+                     "linkforge",
+                     "redis",
+                     "analytics"
+                 ],
+        "version":  1,
+        "panels":  [
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "short"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  1,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  6,
+                                           "h":  5,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Active Analytics Workers",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Active workers",
+                                               "expr":  "sum(linkforge_analytics_worker_up{job=\"linkforge-analytics-worker\"}) or vector(0)",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "description":  "Workers reporting their processing loop as active.",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "value",
+                                           "graphMode":  "area",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "short"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  2,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  6,
+                                           "h":  5,
+                                           "x":  6
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Events Published",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Published",
+                                               "expr":  "sum(increase(linkforge_analytics_events_published_total{job=\"linkforge-backend\"}[$__range]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "description":  "Estimated events published during the selected time range.",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "value",
+                                           "graphMode":  "area",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "short"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  3,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  6,
+                                           "h":  5,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Events Processed",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Processed",
+                                               "expr":  "sum(increase(linkforge_analytics_events_processed_total{job=\"linkforge-analytics-worker\"}[$__range]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "description":  "Estimated newly committed events during the selected time range.",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "value",
+                                           "graphMode":  "area",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "short"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  4,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  6,
+                                           "h":  5,
+                                           "x":  18
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Dead Letter Events",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Dead letter events",
+                                               "expr":  "sum(increase(linkforge_analytics_dead_letter_events_total{job=\"linkforge-analytics-worker\"}[$__range]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "description":  "Estimated events sent to the dead-letter stream during the selected range. Not current DLQ length.",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "value",
+                                           "graphMode":  "area",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "ops"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  5,
+                           "gridPos":  {
+                                           "y":  5,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Analytics Event Throughput",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Published/s",
+                                               "expr":  "sum(rate(linkforge_analytics_events_published_total{job=\"linkforge-backend\"}[5m]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           },
+                                           {
+                                               "legendFormat":  "Processed/s",
+                                               "expr":  "sum(rate(linkforge_analytics_events_processed_total{job=\"linkforge-analytics-worker\"}[5m]))",
+                                               "refId":  "B",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Publication and successful processing rates. Their difference is not a reliable queue backlog measurement.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "ops"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  6,
+                           "gridPos":  {
+                                           "y":  5,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Analytics Error Rates",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Publication errors/s",
+                                               "expr":  "sum(rate(linkforge_analytics_publication_errors_total{job=\"linkforge-backend\"}[5m]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           },
+                                           {
+                                               "legendFormat":  "Processing errors/s",
+                                               "expr":  "sum(rate(linkforge_analytics_processing_errors_total{job=\"linkforge-analytics-worker\"}[5m]))",
+                                               "refId":  "B",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Publication errors and worker processing-loop failures.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "ops"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  7,
+                           "gridPos":  {
+                                           "y":  13,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Duplicate and Recovered Events",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Duplicates/s",
+                                               "expr":  "sum(rate(linkforge_analytics_duplicate_events_total{job=\"linkforge-analytics-worker\"}[5m]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           },
+                                           {
+                                               "legendFormat":  "Recovered/s",
+                                               "expr":  "sum(rate(linkforge_analytics_recovered_events_total{job=\"linkforge-analytics-worker\"}[5m]))",
+                                               "refId":  "B",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Duplicate event handling and recovered pending deliveries.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "ops"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  8,
+                           "gridPos":  {
+                                           "y":  13,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Dead Letter Event Rate",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "DLQ events/s",
+                                               "expr":  "sum(rate(linkforge_analytics_dead_letter_events_total{job=\"linkforge-analytics-worker\"}[5m]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Rate of successful publications to the dead-letter stream.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "short"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  9,
+                           "gridPos":  {
+                                           "y":  21,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Average Analytics Batch Size",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Events/batch",
+                                               "expr":  "sum(rate(linkforge_analytics_batch_size_sum{job=\"linkforge-analytics-worker\"}[5m])) / sum(rate(linkforge_analytics_batch_size_count{job=\"linkforge-analytics-worker\"}[5m]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Average number of events per observed batch. Undefined when no batches are processed.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "s"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  10,
+                           "gridPos":  {
+                                           "y":  21,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Analytics Batch Duration",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "P50",
+                                               "expr":  "histogram_quantile(0.50,sum by(le)(rate(linkforge_analytics_batch_duration_seconds_bucket{job=\"linkforge-analytics-worker\"}[5m])))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           },
+                                           {
+                                               "legendFormat":  "P95",
+                                               "expr":  "histogram_quantile(0.95,sum by(le)(rate(linkforge_analytics_batch_duration_seconds_bucket{job=\"linkforge-analytics-worker\"}[5m])))",
+                                               "refId":  "B",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Median and P95 observed batch processing duration.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "short"
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  11,
+                           "gridPos":  {
+                                           "y":  29,
+                                           "w":  24,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Analytics Worker Health",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Healthy scrape targets",
+                                               "expr":  "sum(up{job=\"linkforge-analytics-worker\"}) or vector(0)",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           },
+                                           {
+                                               "legendFormat":  "Active processing loops",
+                                               "expr":  "sum(linkforge_analytics_worker_up{job=\"linkforge-analytics-worker\"}) or vector(0)",
+                                               "refId":  "B",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "editorMode":  "code",
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "description":  "Worker scrape health compared with application-reported processing-loop health.",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       }
+                   ],
+        "description":  "Redis Streams analytics processing observability",
+        "editable":  false,
+        "timezone":  "browser",
+        "time":  {
+                     "to":  "now",
+                     "from":  "now-1h"
+                 },
+        "refresh":  "15s",
+        "title":  "LinkForge - Reliable Analytics",
+        "uid":  "linkforge-analytics"
+    }

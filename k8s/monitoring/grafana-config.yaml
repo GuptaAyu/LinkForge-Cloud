@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-config
+  namespace: monitoring
+  labels:
+    app: grafana
+    component: monitoring
+data:
+  grafana.ini: |
+    [server]
+    http_addr = 0.0.0.0
+    http_port = 3000
+
+    [paths]
+    data = /var/lib/grafana
+    logs = /var/lib/grafana/log
+    plugins = /var/lib/grafana/plugins
+    provisioning = /etc/grafana/provisioning
+
+    [database]
+    type = sqlite3
+
+    [security]
+    admin_user = admin
+    disable_gravatar = true
+    cookie_samesite = strict
+    allow_embedding = false
+
+    [users]
+    allow_sign_up = false
+    allow_org_create = false
+
+    [auth.anonymous]
+    enabled = false
+
+    [analytics]
+    reporting_enabled = false
+    check_for_updates = false
+    check_for_plugin_updates = false
+
+    [plugins]
+    preinstall_disabled = true
+    plugin_admin_enabled = false
+
+    [log]
+    mode = console
+    level = info
