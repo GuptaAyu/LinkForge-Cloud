@@ -125,9 +125,6 @@ spec:
           configMap:
             name: prometheus-config
 
-            items:
-              - key: prometheus.yml
-                path: prometheus.yml
 
         - name: prometheus-data
 

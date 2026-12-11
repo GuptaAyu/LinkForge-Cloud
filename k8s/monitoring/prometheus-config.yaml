@@ -1,14 +1,11 @@
 apiVersion: v1
 kind: ConfigMap
-
 metadata:
   name: prometheus-config
   namespace: monitoring
-
   labels:
     app: prometheus
     component: monitoring
-
 data:
   prometheus.yml: |
     global:
@@ -165,3 +162,236 @@ data:
           - source_labels:
               - __meta_kubernetes_pod_label_component
             target_label: component
+
+      - job_name: redis-exporter
+        static_configs:
+          - targets:
+              - redis-exporter.monitoring.svc.cluster.local:9121
+
+      - job_name: postgres-exporter
+        static_configs:
+          - targets:
+              - postgres-exporter.monitoring.svc.cluster.local:9187
+
+      - job_name: kube-state-metrics
+        static_configs:
+          - targets:
+              - kube-state-metrics.monitoring.svc.cluster.local:8080
+
+      - job_name: kube-state-metrics-telemetry
+        static_configs:
+          - targets:
+              - kube-state-metrics.monitoring.svc.cluster.local:8081
+
+      - job_name: kubelet
+        scheme: https
+        metrics_path: /metrics
+        authorization:
+          type: Bearer
+          credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config:
+          ca_file: /etc/prometheus/kubelet-ca.crt
+          server_name: linkforge
+          insecure_skip_verify: false
+        static_configs:
+          - targets:
+              - 192.168.49.2:10250
+            labels:
+              node: linkforge
+
+      - job_name: cadvisor
+        scheme: https
+        metrics_path: /metrics/cadvisor
+        authorization:
+          type: Bearer
+          credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config:
+          ca_file: /etc/prometheus/kubelet-ca.crt
+          server_name: linkforge
+          insecure_skip_verify: false
+        static_configs:
+          - targets:
+              - 192.168.49.2:10250
+            labels:
+              node: linkforge
+
+    rule_files:
+      - /etc/prometheus/alert-rules.yml
+  kubelet-ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIDBzCCAe+gAwIBAgIHB2ar+uIUtjANBgkqhkiG9w0BAQsFADAiMSAwHgYDVQQD
+    DBdsaW5rZm9yZ2UtY2FAMTc5NjIyMTc5MzAeFw0yNjEyMDIxMzI5NTNaFw0yNzEy
+    MDIxMzI5NTNaMCIxIDAeBgNVBAMMF2xpbmtmb3JnZS1jYUAxNzk2MjIxNzkzMIIB
+    IjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuQiSoKPVpvFCCvjRg0R3Y8Rm
+    A/gcXz4stiQoSjuGh1IdQtdk5qqlI8ea/DBInXYe4uxQOSNKvs27ywfX0iBlDUb3
+    t9zDjYneIGx9qPJHo49vKbpbZlBM3uYrGzDh/iwwzacCRHIeONwiA7+8UKCxgTiS
+    l8D2+7iaPhWjG98HqV8ebSt2cwXhvyKHADDiC8aiReilDR+rFB5fWfuO3RyxKoz8
+    mynkxg0FIu3QlNjbVKQTWbOrTZS8ZvM9pA0CIZgkT9OiMctiykdZ1AKdFkyEkYNc
+    Fs9Y2fghmHfWKBPJyimQfvHUBwz4WwFDW5doV6qbDBkDe83JY7R+N64Nd5hyqQID
+    AQABo0IwQDAOBgNVHQ8BAf8EBAMCAqQwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4E
+    FgQUA57fCbs6Cr00uGLn4FtXc4EVGcwwDQYJKoZIhvcNAQELBQADggEBABRuD6hK
+    y8ChvOh8QPLx4L/KDZK6b7/j+x/0Rdmp8M5zTf6zAx+OF7ZOcghcP5pOtTD34bmt
+    BgwPKri53w4VEiO2mwt3IH0nMyYoQHYK4Jltnv6NtbRJlen8Yx0cdNlhGLkfZsHy
+    gM0A/i1DB1G4CsIrlXDnfseK80Pv30YUfgRBvKz5YNALMWIxD2UWtIdQbyp3Djws
+    w9WLwcQsBIhQBuWMtZuLvLGGnidvNlL0HpaXJCGBtEkn7tIkUXUqQQlQlEMSgGWR
+    JNzJcPLfPzC7LoMNNvPckpwAWADvY0xFKEQOAybUur6TGworqZxAgwwm5Lv0qL/5
+    wh0UGA6s0GU9cJ8=
+    -----END CERTIFICATE-----
+  alert-rules.yml: |
+    groups:
+      - name: linkforge-availability
+        interval: 15s
+        rules:
+          - alert: ScrapeTargetDown
+            expr: up == 0
+            for: 2m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Scrape target unavailable"
+              description: "{{ $labels.job }} at {{ $labels.instance }} is down."
+
+          - alert: LinkForgeBackendUnavailable
+            expr: (sum(up{job="linkforge-backend"}) or vector(0)) < 1
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "No healthy LinkForge backend targets"
+
+          - alert: AnalyticsWorkersUnavailable
+            expr: (sum(linkforge_analytics_worker_up{job="linkforge-analytics-worker"} == 1) or vector(0)) < 2
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Fewer than two healthy analytics workers"
+
+          - alert: RedisUnavailable
+            expr: (max(redis_up{job="redis-exporter"}) or vector(0)) == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Redis connectivity unavailable"
+
+          - alert: PostgreSQLUnavailable
+            expr: (max(pg_up{job="postgres-exporter"}) or vector(0)) == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "PostgreSQL connectivity unavailable"
+
+      - name: linkforge-application
+        interval: 15s
+        rules:
+          - alert: HighHTTPErrorRate
+            expr: |
+              (
+                sum(rate(linkforge_http_requests_total{job="linkforge-backend",status=~"5.."}[5m]))
+                /
+                clamp_min(sum(rate(linkforge_http_requests_total{job="linkforge-backend"}[5m])), 0.001)
+              ) > 0.05
+              and
+              sum(rate(linkforge_http_requests_total{job="linkforge-backend"}[5m])) > 0.1
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "HTTP server error rate exceeds 5 percent"
+
+          - alert: HighRequestLatency
+            expr: |
+              histogram_quantile(
+                0.95,
+                sum by (le) (
+                  rate(linkforge_http_request_duration_seconds_bucket{job="linkforge-backend"}[5m])
+                )
+              ) > 1.5
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "HTTP p95 latency exceeds 1.5 seconds"
+
+          - alert: AnalyticsPublicationErrors
+            expr: sum(increase(linkforge_analytics_publication_errors_total{job="linkforge-backend"}[5m])) > 0
+            for: 1m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Analytics event publication errors detected"
+
+          - alert: AnalyticsProcessingErrors
+            expr: sum(increase(linkforge_analytics_processing_errors_total{job="linkforge-analytics-worker"}[5m])) > 0
+            for: 1m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Analytics processing errors detected"
+
+          - alert: AnalyticsConsumerLag
+            expr: redis_stream_group_lag{job="redis-exporter",stream="analytics:stream",group="analytics-workers"} > 100
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Analytics stream consumer lag exceeds 100 events"
+
+          - alert: AnalyticsPendingMessages
+            expr: redis_stream_group_messages_pending{job="redis-exporter",stream="analytics:stream",group="analytics-workers"} > 100
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Analytics pending messages exceed 100"
+
+          - alert: NewDeadLetterEvents
+            expr: increase(redis_stream_entries_added_total{job="redis-exporter",stream="analytics:dead-letter"}[5m]) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: "New analytics dead-letter events detected"
+
+      - name: linkforge-infrastructure
+        interval: 15s
+        rules:
+          - alert: DeploymentReplicaMismatch
+            expr: |
+              kube_deployment_spec_replicas{namespace=~"linkforge|monitoring"}
+              >
+              kube_deployment_status_replicas_available{namespace=~"linkforge|monitoring"}
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Deployment has unavailable replicas"
+              description: "{{ $labels.namespace }}/{{ $labels.deployment }}"
+
+          - alert: PersistentVolumeClaimNotBound
+            expr: kube_persistentvolumeclaim_status_phase{namespace=~"linkforge|monitoring",phase!="Bound"} == 1
+            for: 2m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Persistent volume claim is not bound"
+
+          - alert: BackendHPAMaxReplicas
+            expr: |
+              kube_horizontalpodautoscaler_status_current_replicas{namespace="linkforge"}
+              >=
+              kube_horizontalpodautoscaler_spec_max_replicas{namespace="linkforge"}
+            for: 10m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Backend HPA has reached its replica limit"
+
+          - alert: ContainerRestartDetected
+            expr: increase(kube_pod_container_status_restarts_total{namespace=~"linkforge|monitoring"}[15m]) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: "Container restart detected"
+              description: "{{ $labels.namespace }}/{{ $labels.pod }}"

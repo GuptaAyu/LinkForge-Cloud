@@ -58,3 +58,32 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: prometheus-pod-discovery
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: linkforge-prometheus-kubelet-metrics
+  labels:
+    app: prometheus
+    component: monitoring
+rules:
+  - apiGroups: [""]
+    resources: ["nodes/metrics"]
+    resourceNames: ["linkforge"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: linkforge-prometheus-kubelet-metrics
+  labels:
+    app: prometheus
+    component: monitoring
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: linkforge-prometheus-kubelet-metrics

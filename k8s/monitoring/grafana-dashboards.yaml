@@ -1270,3 +1270,864 @@ data:
         "title":  "LinkForge - Reliable Analytics",
         "uid":  "linkforge-analytics"
     }
+  linkforge-infrastructure.json: |
+    {
+        "uid":  "linkforge-infrastructure",
+        "title":  "LinkForge - Infrastructure Overview",
+        "description":  "Redis, PostgreSQL, Kubernetes and container infrastructure monitoring.",
+        "tags":  [
+                     "linkforge",
+                     "infrastructure",
+                     "kubernetes"
+                 ],
+        "schemaVersion":  39,
+        "version":  1,
+        "editable":  false,
+        "timezone":  "browser",
+        "refresh":  "30s",
+        "time":  {
+                     "to":  "now",
+                     "from":  "now-1h"
+                 },
+        "templating":  {
+                           "list":  [
+
+                                    ]
+                       },
+        "annotations":  {
+                            "list":  [
+
+                                     ]
+                        },
+        "panels":  [
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  1,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  8,
+                                           "h":  4,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Healthy scrape targets",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "",
+                                               "expr":  "sum(up)",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  true,
+                                               "range":  false
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "none",
+                                           "graphMode":  "none",
+                                           "orientation":  "auto",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  2,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  8,
+                                           "h":  4,
+                                           "x":  8
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Redis connectivity",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "",
+                                               "expr":  "redis_up{job=\"redis-exporter\"}",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  true,
+                                               "range":  false
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "none",
+                                           "graphMode":  "none",
+                                           "orientation":  "auto",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  3,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  8,
+                                           "h":  4,
+                                           "x":  16
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "PostgreSQL connectivity",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "",
+                                               "expr":  "pg_up{job=\"postgres-exporter\"}",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  true,
+                                               "range":  false
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "none",
+                                           "graphMode":  "none",
+                                           "orientation":  "auto",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  4,
+                           "gridPos":  {
+                                           "y":  4,
+                                           "w":  8,
+                                           "h":  4,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Analytics consumer lag",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "",
+                                               "expr":  "redis_stream_group_lag{job=\"redis-exporter\",stream=\"analytics:stream\",group=\"analytics-workers\"}",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  true,
+                                               "range":  false
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "none",
+                                           "graphMode":  "none",
+                                           "orientation":  "auto",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  5,
+                           "gridPos":  {
+                                           "y":  4,
+                                           "w":  8,
+                                           "h":  4,
+                                           "x":  8
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Pending analytics messages",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "",
+                                               "expr":  "redis_stream_group_messages_pending{job=\"redis-exporter\",stream=\"analytics:stream\",group=\"analytics-workers\"}",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  true,
+                                               "range":  false
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "none",
+                                           "graphMode":  "none",
+                                           "orientation":  "auto",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "percent",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  6,
+                           "gridPos":  {
+                                           "y":  4,
+                                           "w":  8,
+                                           "h":  4,
+                                           "x":  16
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "PostgreSQL cache hit ratio",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "",
+                                               "expr":  "100 * pg_stat_database_blks_hit{datname=\"linkforge\"} / clamp_min(pg_stat_database_blks_hit{datname=\"linkforge\"} + pg_stat_database_blks_read{datname=\"linkforge\"},1)",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  true,
+                                               "range":  false
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "none",
+                                           "graphMode":  "none",
+                                           "orientation":  "auto",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  7,
+                           "gridPos":  {
+                                           "y":  8,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Container CPU usage",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "{{pod}}",
+                                               "expr":  "sum by (pod) (rate(container_cpu_usage_seconds_total{job=\"cadvisor\",namespace=\"linkforge\",container!=\"\",container!=\"POD\"}[5m]))",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "bytes",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  8,
+                           "gridPos":  {
+                                           "y":  8,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Container memory working set",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "{{pod}}",
+                                               "expr":  "sum by (pod) (container_memory_working_set_bytes{job=\"cadvisor\",namespace=\"linkforge\",container!=\"\",container!=\"POD\"})",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "bytes",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  9,
+                           "gridPos":  {
+                                           "y":  16,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Redis memory usage",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Used memory",
+                                               "expr":  "redis_memory_used_bytes{job=\"redis-exporter\"}",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  10,
+                           "gridPos":  {
+                                           "y":  16,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "PostgreSQL connections",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Connections",
+                                               "expr":  "pg_stat_database_numbackends{datname=\"linkforge\"}",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  11,
+                           "gridPos":  {
+                                           "y":  24,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Backend HPA replicas",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "Current",
+                                               "expr":  "kube_horizontalpodautoscaler_status_current_replicas{namespace=\"linkforge\"}",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "range":  true
+                                           },
+                                           {
+                                               "legendFormat":  "Maximum",
+                                               "expr":  "kube_horizontalpodautoscaler_spec_max_replicas{namespace=\"linkforge\"}",
+                                               "refId":  "B",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  12,
+                           "gridPos":  {
+                                           "y":  24,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Available deployment replicas",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "{{namespace}}/{{deployment}}",
+                                               "expr":  "kube_deployment_status_replicas_available{namespace=~\"linkforge|monitoring\"}",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  13,
+                           "gridPos":  {
+                                           "y":  32,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Bound persistent volume claims",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "",
+                                               "expr":  "sum(kube_persistentvolumeclaim_status_phase{namespace=~\"linkforge|monitoring\",phase=\"Bound\"})",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  true,
+                                               "range":  false
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "none",
+                                           "graphMode":  "none",
+                                           "orientation":  "auto",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  14,
+                           "gridPos":  {
+                                           "y":  32,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Dead-letter stream length",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "",
+                                               "expr":  "redis_stream_length{job=\"redis-exporter\",stream=\"analytics:dead-letter\"}",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  true,
+                                               "range":  false
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "none",
+                                           "graphMode":  "none",
+                                           "orientation":  "auto",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  15,
+                           "gridPos":  {
+                                           "y":  40,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  0
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Container restart count",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "{{namespace}}/{{pod}}",
+                                               "expr":  "sum by (namespace,pod) (kube_pod_container_status_restarts_total{namespace=~\"linkforge|monitoring\"})",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  false,
+                                               "range":  true
+                                           }
+                                       ],
+                           "type":  "timeseries",
+                           "options":  {
+                                           "legend":  {
+                                                          "placement":  "bottom",
+                                                          "showLegend":  true,
+                                                          "displayMode":  "list"
+                                                      },
+                                           "tooltip":  {
+                                                           "sort":  "desc",
+                                                           "mode":  "multi"
+                                                       }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "unit":  "short",
+                                                                "color":  {
+                                                                              "mode":  "palette-classic"
+                                                                          }
+                                                            },
+                                               "overrides":  [
+
+                                                             ]
+                                           },
+                           "id":  16,
+                           "gridPos":  {
+                                           "y":  40,
+                                           "w":  12,
+                                           "h":  8,
+                                           "x":  12
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "linkforge-prometheus"
+                                          },
+                           "title":  "Firing alerts",
+                           "targets":  [
+                                           {
+                                               "legendFormat":  "",
+                                               "expr":  "count(ALERTS{alertstate=\"firing\"}) or vector(0)",
+                                               "refId":  "A",
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "linkforge-prometheus"
+                                                              },
+                                               "instant":  true,
+                                               "range":  false
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "textMode":  "auto",
+                                           "colorMode":  "none",
+                                           "graphMode":  "none",
+                                           "orientation":  "auto",
+                                           "reduceOptions":  {
+                                                                 "values":  false,
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ],
+                                                                 "fields":  ""
+                                                             }
+                                       }
+                       }
+                   ]
+    }
